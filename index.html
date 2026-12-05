@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #1a2332;
+      --bg-bottom: #0d1219;
+      --panel: #1e2a3a;
+      --panel-edge: #2a3a4f;
+      --display: #0a0f16;
+      --text: #e8eef6;
+      --muted: #8a9bb0;
+      --key: #243447;
+      --key-hover: #2e4258;
+      --key-active: #1a2838;
+      --op: #3d6b8c;
+      --op-hover: #4a7fa3;
+      --accent: #e07a3d;
+      --accent-hover: #eb8c54;
+      --danger: #8b4550;
+      --danger-hover: #a35461;
+      --radius: 14px;
+      --shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: "DM Sans", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(61, 107, 140, 0.25), transparent 55%),
+        radial-gradient(ellipse 70% 50% at 90% 80%, rgba(224, 122, 61, 0.12), transparent 50%),
+        linear-gradient(165deg, var(--bg-top), var(--bg-bottom));
+      padding: 1.5rem;
+    }
+
+    .calculator {
+      width: min(100%, 340px);
+      background: var(--panel);
+      border: 1px solid var(--panel-edge);
+      border-radius: calc(var(--radius) + 6px);
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      animation: rise-in 0.45s ease-out;
+    }
+
+    @keyframes rise-in {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .brand {
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .display {
+      background: var(--display);
+      border-radius: var(--radius);
+      padding: 1.1rem 1rem 0.9rem;
+      margin-bottom: 1rem;
+      text-align: right;
+      min-height: 5.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      gap: 0.35rem;
+      border: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .expression {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 2.1rem;
+      font-weight: 600;
+      line-height: 1.15;
+      word-break: break-all;
+      transition: transform 0.12s ease;
+    }
+
+    .result.flash {
+      transform: scale(1.03);
+    }
+
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.55rem;
+    }
+
+    button {
+      appearance: none;
+      border: none;
+      border-radius: 12px;
+      font-family: "DM Sans", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 500;
+      height: 3.35rem;
+      cursor: pointer;
+      color: var(--text);
+      background: var(--key);
+      transition: background 0.12s ease, transform 0.08s ease;
+      user-select: none;
+    }
+
+    button:hover {
+      background: var(--key-hover);
+    }
+
+    button:active {
+      background: var(--key-active);
+      transform: scale(0.96);
+    }
+
+    button.op {
+      background: var(--op);
+    }
+
+    button.op:hover {
+      background: var(--op-hover);
+    }
+
+    button.accent {
+      background: var(--accent);
+      color: #1a120c;
+      font-weight: 600;
+    }
+
+    button.accent:hover {
+      background: var(--accent-hover);
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.danger:hover {
+      background: var(--danger-hover);
+    }
+
+    button.zero {
+      grid-column: span 2;
+    }
+
+    @media (max-width: 380px) {
+      .result {
+        font-size: 1.75rem;
+      }
+
+      button {
+        height: 3.1rem;
+        font-size: 1.05rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" aria-label="Calculator">
+    <div class="brand">Calculator</div>
+    <div class="display" aria-live="polite">
+      <div class="expression" id="expression"></div>
+      <div class="result" id="result">0</div>
+    </div>
+    <div class="keys">
+      <button type="button" class="danger" data-action="clear" aria-label="Clear">C</button>
+      <button type="button" class="danger" data-action="delete" aria-label="Delete last digit">⌫</button>
+      <button type="button" class="op" data-op="/" aria-label="Divide">÷</button>
+      <button type="button" class="op" data-op="*" aria-label="Multiply">×</button>
+
+      <button type="button" data-digit="7">7</button>
+      <button type="button" data-digit="8">8</button>
+      <button type="button" data-digit="9">9</button>
+      <button type="button" class="op" data-op="-" aria-label="Subtract">−</button>
+
+      <button type="button" data-digit="4">4</button>
+      <button type="button" data-digit="5">5</button>
+      <button type="button" data-digit="6">6</button>
+      <button type="button" class="op" data-op="+" aria-label="Add">+</button>
+
+      <button type="button" data-digit="1">1</button>
+      <button type="button" data-digit="2">2</button>
+      <button type="button" data-digit="3">3</button>
+      <button type="button" class="accent" data-action="equals" aria-label="Equals" rowspan="2">=</button>
+
+      <button type="button" class="zero" data-digit="0">0</button>
+      <button type="button" data-action="decimal" aria-label="Decimal point">.</button>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const expressionEl = document.getElementById("expression");
+      const resultEl = document.getElementById("result");
+
+      let current = "0";
+      let previous = null;
+      let operator = null;
+      let fresh = false;
+
+      const symbols = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+
+      function formatDisplay(value) {
+        if (!Number.isFinite(value)) return "Error";
+        const str = String(value);
+        if (str.includes("e")) return str;
+        const [intPart, decPart] = str.split(".");
+        const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return decPart !== undefined ? formattedInt + "." + decPart : formattedInt;
+      }
+
+      function update() {
+        resultEl.textContent = current === "Error" ? "Error" : formatDisplay(current);
+        if (previous !== null && operator) {
+          expressionEl.textContent =
+            formatDisplay(previous) + " " + symbols[operator] + (fresh ? "" : " " + formatDisplay(current));
+        } else {
+          expressionEl.textContent = "";
+        }
+      }
+
+      function flashResult() {
+        resultEl.classList.remove("flash");
+        void resultEl.offsetWidth;
+        resultEl.classList.add("flash");
+      }
+
+      function inputDigit(digit) {
+        if (current === "Error") clearAll();
+        if (fresh) {
+          current = digit;
+          fresh = false;
+        } else if (current === "0") {
+          current = digit;
+        } else if (current.replace("-", "").replace(".", "").length < 12) {
+          current += digit;
+        }
+        update();
+      }
+
+      function inputDecimal() {
+        if (current === "Error") clearAll();
+        if (fresh) {
+          current = "0.";
+          fresh = false;
+        } else if (!current.includes(".")) {
+          current += ".";
+        }
+        update();
+      }
+
+      function clearAll() {
+        current = "0";
+        previous = null;
+        operator = null;
+        fresh = false;
+        update();
+      }
+
+      function deleteLast() {
+        if (current === "Error" || fresh) {
+          clearAll();
+          return;
+        }
+        if (current.length <= 1 || (current.length === 2 && current.startsWith("-"))) {
+          current = "0";
+        } else {
+          current = current.slice(0, -1);
+        }
+        update();
+      }
+
+      function compute(a, op, b) {
+        const x = Number(a);
+        const y = Number(b);
+        let result;
+        switch (op) {
+          case "+":
+            result = x + y;
+            break;
+          case "-":
+            result = x - y;
+            break;
+          case "*":
+            result = x * y;
+            break;
+          case "/":
+            if (y === 0) return "Error";
+            result = x / y;
+            break;
+          default:
+            return b;
+        }
+        if (!Number.isFinite(result)) return "Error";
+        const rounded = Number(result.toPrecision(12));
+        return String(rounded);
+      }
+
+      function setOperator(op) {
+        if (current === "Error") return;
+        if (previous !== null && operator && !fresh) {
+          current = compute(previous, operator, current);
+          if (current === "Error") {
+            previous = null;
+            operator = null;
+            update();
+            flashResult();
+            return;
+          }
+        }
+        previous = current;
+        operator = op;
+        fresh = true;
+        update();
+      }
+
+      function equals() {
+        if (previous === null || !operator || current === "Error") return;
+        current = compute(previous, operator, current);
+        previous = null;
+        operator = null;
+        fresh = true;
+        update();
+        flashResult();
+      }
+
+      document.querySelector(".keys").addEventListener("click", (event) => {
+        const btn = event.target.closest("button");
+        if (!btn) return;
+
+        if (btn.dataset.digit !== undefined) inputDigit(btn.dataset.digit);
+        else if (btn.dataset.op) setOperator(btn.dataset.op);
+        else if (btn.dataset.action === "decimal") inputDecimal();
+        else if (btn.dataset.action === "clear") clearAll();
+        else if (btn.dataset.action === "delete") deleteLast();
+        else if (btn.dataset.action === "equals") equals();
+      });
+
+      document.addEventListener("keydown", (event) => {
+        const { key } = event;
+        if (key >= "0" && key <= "9") {
+          event.preventDefault();
+          inputDigit(key);
+        } else if (key === ".") {
+          event.preventDefault();
+          inputDecimal();
+        } else if (key === "+" || key === "-" || key === "*" || key === "/") {
+          event.preventDefault();
+          setOperator(key);
+        } else if (key === "Enter" || key === "=") {
+          event.preventDefault();
+          equals();
+        } else if (key === "Escape" || key.toLowerCase() === "c") {
+          event.preventDefault();
+          clearAll();
+        } else if (key === "Backspace") {
+          event.preventDefault();
+          deleteLast();
+        }
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
